@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Marvel Movie List</title>
+<title>AxStream</title>
 <style>
   *{box-sizing:border-box}
   html{scroll-behavior:smooth;scroll-padding-top:70px}
@@ -33,9 +33,20 @@
   .wrap:hover .arrow,.arrow:focus-visible{opacity:1}
   .prev{left:0}.next{right:0}
   @media(hover:none){.arrow{display:none}}
-  dialog{width:min(960px,94vw);background:#181818;color:#fff;border:0;border-radius:8px;padding:14px}
-  dialog::backdrop{background:#000d}
-  video{width:100%;margin-top:10px;background:#000}
+  #player{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#000;color:#fff;overflow:hidden}
+  #player video{position:absolute;inset:0;width:100%;height:100%;margin:0}
+  .ui{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;transition:opacity .3s;background:linear-gradient(#000b,transparent 22%,transparent 68%,#000d)}
+  .idle{cursor:none}.idle .ui{opacity:0;pointer-events:none}
+  .ui button{background:none;border:0;color:#fff;font-size:22px;cursor:pointer;padding:6px 10px}
+  .ui button:hover{transform:scale(1.2)}
+  .top,.bottom{padding:16px 3%}
+  .timeline{display:flex;align-items:center;gap:12px;font-size:14px}
+  #seek{flex:1;accent-color:#e50914;cursor:pointer}
+  .controls{display:flex;align-items:center;gap:6px;margin-top:8px}
+  .controls strong{flex:1;text-align:center;font-weight:400}
+  #vol{width:80px;accent-color:#e50914}
+  #error{position:absolute;top:45%;width:100%;text-align:center}
+  @media(max-width:600px){#vol,.controls strong{display:none}.controls{justify-content:space-between}}
   #error{color:#ff8b8b;display:none}
   footer{padding:30px 4%;color:#777;font-size:13px}
 </style>
@@ -66,14 +77,31 @@
 <footer>Personal movie list. Only Spider-Man (2002) is available to stream.</footer>
 
 <dialog id="player">
-  <button class="btn alt" id="close">&#10005; Close</button>
-    <video id="video" controls playsinline preload="none">
-      <source src="http://192.168.1.5:8080/spiderman1.mp4" type="video/mp4">
-      <source src="videos/spiderman1.webm" type="video/webm">
-      <source src="videos/spiderman1">
-    </video>
-    <p id="error">Video not found. Put your file at videos/spiderman1.mp4</p>
-  </dialog>
+  <video id="video" playsinline preload="metadata">
+    <source src="https://buzz-trunk-accompanied-campbell.trycloudflare.com/videos/spiderman.mp4                         " type="video/mp4">
+    <source src="videos/spiderman1.webm" type="video/webm">
+    <source src="videos/spiderman1">
+  </video>
+  <p id="error">Video not found. Put your file at videos/spiderman1.mp4</p>
+  <div class="ui">
+    <div class="top"><button id="close" aria-label="Back">&#8592;</button></div>
+    <div class="bottom">
+      <div class="timeline">
+        <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+        <span id="time">0:00</span>
+      </div>
+      <div class="controls">
+        <button id="toggle" aria-label="Play or pause">&#9654;</button>
+        <button id="back" aria-label="Back 10 seconds">&#8634;10</button>
+        <button id="fwd" aria-label="Forward 10 seconds">10&#8635;</button>
+        <button id="mute" aria-label="Mute">&#128266;</button>
+        <input id="vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+        <strong>Spider-Man (2002)</strong>
+        <button id="full" aria-label="Full screen">&#9974;</button>
+      </div>
+    </div>
+  </div>
+</dialog>
 </main>
 
 <script>
@@ -175,6 +203,44 @@ document.querySelectorAll(".row").forEach(row => {
 
 const nav = document.querySelector("nav");
 addEventListener("scroll", () => nav.classList.toggle("solid", scrollY > 40));
+
+// player controls
+const $ = id => document.getElementById(id);
+const fmt = t => {
+  if (!isFinite(t)) return "0:00";
+  const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = String(Math.floor(t % 60)).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+};
+const toggle = () => video.paused ? video.play().catch(() => {}) : video.pause();
+const skip = s => video.currentTime = Math.max(0, video.currentTime + s);
+const full = () => document.fullscreenElement ? document.exitFullscreen() : dialog.requestFullscreen?.();
+$("toggle").onclick = video.onclick = toggle;
+$("back").onclick = () => skip(-10);
+$("fwd").onclick = () => skip(10);
+$("full").onclick = full;
+$("mute").onclick = () => video.muted = !video.muted;
+$("vol").oninput = e => { video.volume = e.target.value; video.muted = false; };
+video.onvolumechange = () => $("mute").innerHTML = video.muted || !video.volume ? "&#128263;" : "&#128266;";
+video.onplay = () => { $("toggle").innerHTML = "&#10074;&#10074;"; wake(); };
+video.onpause = () => { $("toggle").innerHTML = "&#9654;"; wake(); };
+video.ontimeupdate = () => {
+  if (video.duration) $("seek").value = video.currentTime / video.duration * 1000;
+  $("time").textContent = fmt(video.duration - video.currentTime);
+};
+$("seek").oninput = e => { if (video.duration) video.currentTime = e.target.value / 1000 * video.duration; };
+
+let timer;
+function wake() {
+  dialog.classList.remove("idle");
+  clearTimeout(timer);
+  timer = setTimeout(() => { if (!video.paused) dialog.classList.add("idle"); }, 3000);
+}
+["mousemove", "touchstart", "keydown"].forEach(ev => dialog.addEventListener(ev, wake));
+dialog.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  const keys = { " ": toggle, k: toggle, ArrowLeft: () => skip(-10), ArrowRight: () => skip(10), f: full, m: () => video.muted = !video.muted };
+  if (keys[e.key]) { e.preventDefault(); keys[e.key](); }
+});
 
 document.getElementById("close").onclick = () => dialog.close();
 dialog.addEventListener("close", () => video.pause());
