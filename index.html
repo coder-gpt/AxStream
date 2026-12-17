@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marvel Movie List</title>
+<style>
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:70px}
+  body{margin:0;background:#141414;color:#fff;font-family:"Helvetica Neue",Arial,sans-serif;overflow-x:hidden}
+  nav{position:fixed;inset:0 0 auto;z-index:10;display:flex;align-items:center;gap:22px;padding:14px 4%;background:linear-gradient(#000c,transparent);transition:background .3s}
+  nav.solid{background:#141414}
+  nav b{color:#e50914;font-size:26px;letter-spacing:1px;margin-right:10px}
+  nav a{color:#e5e5e5;text-decoration:none;font-size:14px;white-space:nowrap}
+  .hero{min-height:78vh;display:flex;flex-direction:column;justify-content:flex-end;padding:100px 4% 9vh;background:linear-gradient(0deg,#141414,transparent 45%),linear-gradient(90deg,#000d 25%,transparent 75%),url("covers/hero.jpg") center/cover,radial-gradient(circle at 75% 35%,#b3101b,#14235c 45%,#08080c 80%)}
+  .hero h1{font-size:clamp(40px,8vw,88px);margin:0;line-height:1;text-shadow:0 3px 12px #000}
+  .hero p{max-width:520px;line-height:1.5;text-shadow:0 1px 4px #000}
+  .actions{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{border:0;border-radius:4px;padding:11px 26px;font-size:16px;font-weight:700;cursor:pointer;background:#fff;color:#000}
+  .btn.alt{background:#6d6d6eb3;color:#fff}
+  section{padding:0 4%;margin-bottom:8px}
+  h2{font-size:20px;margin:18px 0 0}
+  .wrap{position:relative}
+  .row{display:flex;gap:8px;overflow-x:auto;padding:18px 0;scrollbar-width:none;scroll-behavior:smooth}
+  .row::-webkit-scrollbar{display:none}
+  .card{flex:0 0 clamp(130px,16vw,210px);aspect-ratio:2/3;position:relative;border:0;padding:0;border-radius:4px;overflow:hidden;cursor:pointer;color:#fff;font:700 17px/1.25 inherit;font-family:inherit;background:linear-gradient(160deg,#8f1620,#14235c);transition:transform .25s,box-shadow .25s}
+  .card:hover,.card:focus-visible{transform:scale(1.09);z-index:2;box-shadow:0 8px 24px #000}
+  .card .name{display:block;padding:10px}
+  .card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .card .meta{position:absolute;inset:auto 0 0;padding:28px 8px 8px;font-size:12px;text-align:left;background:linear-gradient(transparent,#000e)}
+  .badge{position:absolute;top:6px;left:6px;z-index:1;background:#e50914;border-radius:2px;padding:3px 6px;font-size:10px}
+  .arrow{position:absolute;top:18px;bottom:18px;width:34px;z-index:3;border:0;background:#000a;color:#fff;font-size:30px;cursor:pointer;opacity:0;transition:opacity .2s}
+  .wrap:hover .arrow,.arrow:focus-visible{opacity:1}
+  .prev{left:0}.next{right:0}
+  @media(hover:none){.arrow{display:none}}
+  dialog{width:min(960px,94vw);background:#181818;color:#fff;border:0;border-radius:8px;padding:14px}
+  dialog::backdrop{background:#000d}
+  video{width:100%;margin-top:10px;background:#000}
+  #error{color:#ff8b8b;display:none}
+  footer{padding:30px 4%;color:#777;font-size:13px}
+</style>
+</head>
+<body>
+<nav>
+  <b>MARVEL</b>
+  <a href="#top">Home</a>
+  <a href="#spidey-sec">Spider-Man</a>
+  <a href="#mcu-sec">MCU</a>
+</nav>
+
+<header class="hero" id="top">
+  <h1>SPIDER-MAN</h1>
+  <p>2002 &middot; Bitten by a genetically altered spider, Peter Parker gains extraordinary powers and learns what it costs to use them.</p>
+  <div class="actions">
+    <button class="btn" data-play>&#9654; Play</button>
+    <a class="btn alt" href="#spidey-sec" style="text-decoration:none">More Spider-Man</a>
+  </div>
+</header>
+
+<main>
+  <section id="spidey-sec"><h2>Spider-Man Collection</h2><div class="row" id="spidey"></div></section>
+  <section id="mcu-sec"><h2>MCU: The Early Years (2008&ndash;2015)</h2><div class="row" id="mcu1"></div></section>
+  <section><h2>MCU: The Infinity War Era (2016&ndash;2019)</h2><div class="row" id="mcu2"></div></section>
+  <section><h2>MCU: The Multiverse Era (2021&ndash;2026)</h2><div class="row" id="mcu3"></div></section>
+</main>
+<footer>Personal movie list. Only Spider-Man (2002) is available to stream.</footer>
+
+<dialog id="player">
+  <button class="btn alt" id="close">&#10005; Close</button>
+    <video id="video" controls playsinline preload="none">
+      <source src="videos/spiderman1.mp4" type="video/mp4">
+      <source src="videos/spiderman1.webm" type="video/webm">
+      <source src="videos/spiderman1">
+    </video>
+    <p id="error">Video not found. Put your file at videos/spiderman1.mp4</p>
+  </dialog>
+</main>
+
+<script>
+// [title, year, cover file name]
+const spidey = [
+  ["Spider-Man", 2002, "spiderman1"],
+  ["Spider-Man 2", 2004, "spiderman2"],
+  ["Spider-Man 3", 2007, "spiderman3"],
+  ["The Amazing Spider-Man", 2012, "amazing1"],
+  ["The Amazing Spider-Man 2", 2014, "amazing2"],
+  ["Spider-Man: Homecoming", 2017, "homecoming"],
+  ["Spider-Man: Into the Spider-Verse", 2018, "intoverse"],
+  ["Spider-Man: Far From Home", 2019, "farfromhome"],
+  ["Spider-Man: No Way Home", 2021, "nowayhome"],
+  ["Spider-Man: Across the Spider-Verse", 2023, "acrossverse"],
+  ["Spider-Man: Brand New Day", 2026, "brandnewday"]
+];
+
+const mcu = `Iron Man|2008
+The Incredible Hulk|2008
+Iron Man 2|2010
+Thor|2011
+Captain America: The First Avenger|2011
+The Avengers|2012
+Iron Man 3|2013
+Thor: The Dark World|2013
+Captain America: The Winter Soldier|2014
+Guardians of the Galaxy|2014
+Avengers: Age of Ultron|2015
+Ant-Man|2015
+Captain America: Civil War|2016
+Doctor Strange|2016
+Guardians of the Galaxy Vol. 2|2017
+Spider-Man: Homecoming|2017
+Thor: Ragnarok|2017
+Black Panther|2018
+Avengers: Infinity War|2018
+Ant-Man and the Wasp|2018
+Captain Marvel|2019
+Avengers: Endgame|2019
+Spider-Man: Far From Home|2019
+Black Widow|2021
+Shang-Chi and the Legend of the Ten Rings|2021
+Eternals|2021
+Spider-Man: No Way Home|2021
+Doctor Strange in the Multiverse of Madness|2022
+Thor: Love and Thunder|2022
+Black Panther: Wakanda Forever|2022
+Ant-Man and the Wasp: Quantumania|2023
+Guardians of the Galaxy Vol. 3|2023
+The Marvels|2023
+Deadpool & Wolverine|2024
+Captain America: Brave New World|2025
+Thunderbolts*|2025
+The Fantastic Four: First Steps|2025
+Spider-Man: Brand New Day|2026
+Avengers: Doomsday|2026`.split("\n");
+
+const dialog = document.getElementById("player");
+const video = document.getElementById("video");
+const error = document.getElementById("error");
+const play = () => { dialog.showModal(); video.play().catch(() => {}); };
+document.querySelector("[data-play]").onclick = play;
+
+function addCard(rowId, title, year, file) {
+  const playable = file === "spiderman1";
+  const card = document.createElement("button");
+  card.className = "card";
+  card.title = playable ? "Play " + title : title + " (not available)";
+  card.innerHTML = `${playable ? '<span class="badge">WATCH NOW</span>' : ""}
+    <span class="name">${title}</span>
+    ${file ? `<img src="covers/${file}.jpg" alt="" onerror="this.remove()">` : ""}
+    <span class="meta">${year}${playable ? " &middot; &#9654; Play" : " &middot; Not available"}</span>`;
+  if (playable) card.onclick = play;
+  document.getElementById(rowId).appendChild(card);
+}
+
+spidey.forEach(m => addCard("spidey", ...m));
+mcu.forEach(line => {
+  const [title, year] = line.split("|");
+  addCard(year <= 2015 ? "mcu1" : year <= 2019 ? "mcu2" : "mcu3", title, year);
+});
+
+// scroll arrows for each row
+document.querySelectorAll(".row").forEach(row => {
+  const wrap = document.createElement("div");
+  wrap.className = "wrap";
+  row.before(wrap);
+  wrap.appendChild(row);
+  [["prev", -1, "\u2039"], ["next", 1, "\u203a"]].forEach(([cls, dir, sym]) => {
+    const b = document.createElement("button");
+    b.className = "arrow " + cls;
+    b.textContent = sym;
+    b.setAttribute("aria-label", cls === "prev" ? "Scroll left" : "Scroll right");
+    b.onclick = () => row.scrollBy({ left: dir * row.clientWidth * 0.8 });
+    wrap.appendChild(b);
+  });
+});
+
+const nav = document.querySelector("nav");
+addEventListener("scroll", () => nav.classList.toggle("solid", scrollY > 40));
+
+document.getElementById("close").onclick = () => dialog.close();
+dialog.addEventListener("close", () => video.pause());
+// the last <source> fires an error when none of them can load
+video.querySelector("source:last-of-type").addEventListener("error", () => error.style.display = "block");
+video.addEventListener("loadeddata", () => error.style.display = "none");
+</script>
+</body>
+</html>
