@@ -74,13 +74,10 @@
   <section><h2>MCU: The Infinity War Era (2016&ndash;2019)</h2><div class="row" id="mcu2"></div></section>
   <section><h2>MCU: The Multiverse Era (2021&ndash;2026)</h2><div class="row" id="mcu3"></div></section>
 </main>
-<footer>Personal movie list. Only Spider-Man (2002) is available to stream.</footer>
+<footer>Personal movie list. Spider-Man and Spider-Man 2 are available to watch.</footer>
 
 <dialog id="player">
   <video id="video" playsinline preload="metadata">
-    <source src="https://buzz-trunk-accompanied-campbell.trycloudflare.com/spiderman.mp4                         " type="video/mp4">
-    <source src="videos/spiderman1.webm" type="video/webm">
-    <source src="videos/spiderman1">
   </video>
   <p id="error">Video not found. Put your file at videos/spiderman1.mp4</p>
   <div class="ui">
@@ -96,8 +93,8 @@
         <button id="fwd" aria-label="Forward 10 seconds">10&#8635;</button>
         <button id="mute" aria-label="Mute">&#128266;</button>
         <input id="vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
-        <strong>Spider-Man (2002)</strong>
-        <button id="full" aria-label="Full screen">&#9974;</button>
+        <strong id="now"></strong>
+        <button id="full" aria-label="Full screen" title="Full screen (F)">&#9974; <small>Full screen</small></button>
       </div>
     </div>
   </div>
@@ -163,11 +160,32 @@ Avengers: Doomsday|2026`.split("\n");
 const dialog = document.getElementById("player");
 const video = document.getElementById("video");
 const error = document.getElementById("error");
-const play = () => { dialog.showModal(); video.play().catch(() => {}); };
-document.querySelector("[data-play]").onclick = play;
+// movies that can be played: cover name -> title shown in the player
+const playableMovies = { spiderman1: "Spider-Man (2002)", spiderman2: "Spider-Man 2 (2004)" };
+
+let current;
+function play(file) {
+  if (file !== current) {
+    current = file;
+    error.style.display = "none";
+    video.innerHTML = `<source src="https://buzz-trunk-accompanied-campbell.trycloudflare.com/${file}.mp4" type="video/mp4">
+      <source src="https://buzz-trunk-accompanied-campbell.trycloudflare.com/${file}.webm" type="video/webm">
+      <source src="https://buzz-trunk-accompanied-campbell.trycloudflare.com/${file}">`;
+    // the last <source> fires an error when none of them can load
+    video.querySelector("source:last-of-type").onerror = () => error.style.display = "block";
+    $("now").textContent = playableMovies[file];
+    error.textContent = `Video not found. Put your file at videos/${file}.mp4`;
+    $("seek").value = 0;
+    $("time").textContent = "0:00";
+    video.load();
+  }
+  dialog.showModal();
+  video.play().catch(() => {});
+}
+document.querySelector("[data-play]").onclick = () => play("spiderman1");
 
 function addCard(rowId, title, year, file) {
-  const playable = file === "spiderman1";
+  const playable = file in playableMovies;
   const card = document.createElement("button");
   card.className = "card";
   card.title = playable ? "Play " + title : title + " (not available)";
@@ -175,7 +193,7 @@ function addCard(rowId, title, year, file) {
     <span class="name">${title}</span>
     ${file ? `<img src="covers/${file}.jpg" alt="" onerror="this.remove()">` : ""}
     <span class="meta">${year}${playable ? " &middot; &#9654; Play" : " &middot; Not available"}</span>`;
-  if (playable) card.onclick = play;
+  if (playable) card.onclick = () => play(file);
   document.getElementById(rowId).appendChild(card);
 }
 
@@ -213,7 +231,13 @@ const fmt = t => {
 };
 const toggle = () => video.paused ? video.play().catch(() => {}) : video.pause();
 const skip = s => video.currentTime = Math.max(0, video.currentTime + s);
-const full = () => document.fullscreenElement ? document.exitFullscreen() : dialog.requestFullscreen?.();
+const full = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  else video.webkitEnterFullscreen?.(); // iPhone: only the video itself can go full screen
+};
+video.ondblclick = full;
+dialog.addEventListener("close", () => { if (document.fullscreenElement) document.exitFullscreen(); });
 $("toggle").onclick = video.onclick = toggle;
 $("back").onclick = () => skip(-10);
 $("fwd").onclick = () => skip(10);
@@ -244,8 +268,6 @@ dialog.addEventListener("keydown", e => {
 
 document.getElementById("close").onclick = () => dialog.close();
 dialog.addEventListener("close", () => video.pause());
-// the last <source> fires an error when none of them can load
-video.querySelector("source:last-of-type").addEventListener("error", () => error.style.display = "block");
 video.addEventListener("loadeddata", () => error.style.display = "none");
 </script>
 </body>
